@@ -12,3 +12,5 @@ grep '^M,' raw.txt | cut -d, -f2- >> memory.csv
 echo "--- results.csv ---"; column -s, -t results.csv
 echo "--- sizes.csv ---";   column -s, -t sizes.csv
 echo "--- memory.csv ---";  column -s, -t memory.csv
+echo
+echo "Tip: run ./demo.sh for the visual encrypt/decrypt walkthrough."

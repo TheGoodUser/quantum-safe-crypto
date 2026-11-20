@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-Quantum Key Establishment Demo</title>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#ffffff; --ink:#18202b; --mut:#5a6675; --line:#dbe0e7; --code:#f0f3f7;
+  --accent:#2457d6; --accent-ink:#ffffff; --ok:#12805c; --bad:#c0392b;
+  --a1:#2457d6; --a2:#d9731a; --a3:#0f9488;           /* ML-KEM, RSA, X25519 */
+  --s-kem:#c0392b; --s-nonce:#8e44ad; --s-ct:#2457d6; --s-tag:#12805c;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f141a; --card:#171e27; --ink:#e7ecf2; --mut:#9aa7b6; --line:#2a3441; --code:#0f151c;
+    --accent:#5b8cff; --accent-ink:#0b1220; --ok:#3ccf9a; --bad:#ff7b6b;
+    --a1:#5b8cff; --a2:#f0974a; --a3:#2dc7b8;
+    --s-kem:#ff7b6b; --s-nonce:#c58bff; --s-ct:#7aa2ff; --s-tag:#3ccf9a;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 20px 80px}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 22px}
+h2{font-size:17px;margin:0 0 12px}
+h3{font-size:14px;margin:0 0 6px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:20px}
+textarea{width:100%;min-height:110px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:8px;
+  background:var(--code);color:var(--ink);font:15px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
+textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 20px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line);padding:5px 10px;font-weight:500;font-size:13px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hint{color:var(--mut);font-size:13px}
+.err{color:var(--bad);font-weight:600}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:980px){.grid3{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--card);display:flex;flex-direction:column;gap:10px;min-width:0}
+.card .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dot{width:12px;height:12px;border-radius:3px;flex:none}
+.badge{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:20px;padding:1px 8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:12px;color:var(--mut)}
+.stats b{display:block;color:var(--ink);font-size:14px}
+.packet{font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;word-break:break-all;background:var(--code);
+  border:1px solid var(--line);border-radius:8px;padding:10px;max-height:300px;overflow:auto}
+.packet .kem{color:var(--s-kem)} .packet .nonce{color:var(--s-nonce)} .packet .ct{color:var(--s-ct)} .packet .tag{color:var(--s-tag)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-bottom:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+details{font-size:12px;color:var(--mut)}
+details pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-all;font:11px/1.45 ui-monospace,Consolas,monospace;
+  background:var(--code);padding:8px;border-radius:6px;color:var(--ink);max-height:140px;overflow:auto}
+.dec{border-top:1px dashed var(--line);padding-top:10px}
+.dec .txt{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-word;
+  font:14px/1.45 ui-monospace,Consolas,monospace}
+.ok{color:var(--ok);font-weight:700} .bad{color:var(--bad);font-weight:700}
+.checks{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.6}
+.hidden{display:none}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:980px){.charts{grid-template-columns:1fr}}
+.chart{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card);min-width:0}
+.chart svg{width:100%;height:auto;display:block}
+svg text{fill:var(--ink);font:11px system-ui,sans-serif}
+svg .axis{fill:var(--mut)}
+svg .grid{stroke:var(--line);stroke-width:1}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:2px 0 4px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left;white-space:nowrap}
+th{color:var(--mut);font-weight:600}
+ul.take{margin:6px 0 0;padding-left:20px}
+ul.take li{margin:4px 0}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Post-Quantum Key Establishment Demo</h1>
+  <p class="sub">ML-KEM-512 (Kyber-512) &middot; RSA-2048 (OAEP) &middot; X25519 (ECC) &mdash; encrypt a message with all three, decrypt it, then compare their benchmarks.</p>
+
+  <!-- STEP 1 -->
+  <div class="panel">
+    <h2>1. Enter your text</h2>
+    <textarea id="txt" placeholder="Type or paste text here. Leave empty to use the default: I AM PLAIN TEXT" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="btnEnc">Encrypt</button>
+      <span class="hint" id="cnt">Default text is used if the box is empty.</span>
+      <span class="err" id="err"></span>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="panel hidden" id="encSec">
+    <h2>2. Encrypted data (exactly what is sent to the receiver)</h2>
+    <div class="legend">
+      <span><i style="background:var(--s-kem)"></i>KEM ciphertext</span>
+      <span><i style="background:var(--s-nonce)"></i>AES-GCM nonce (12 B)</span>
+      <span><i style="background:var(--s-ct)"></i>Encrypted text (AES-256-GCM)</span>
+      <span><i style="background:var(--s-tag)"></i>Authentication tag (16 B)</span>
+    </div>
+    <div class="grid3" id="cards"></div>
+    <div class="row">
+      <button id="btnDec">Decrypt</button>
+      <span class="hint">Decrypts all three packets with the receiver's secret keys, then shows the benchmark analysis.</span>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="panel hidden" id="anaSec">
+    <h2>3. Benchmark analysis &mdash; ML-KEM-512 vs RSA-2048 vs X25519</h2>
+    <div id="anaMsg"></div>
+    <div id="anaBody" class="hidden">
+      <div class="charts">
+        <div class="chart"><h3>Time per operation (mean &micro;s, log scale)</h3><div class="lg" id="lg1"></div><div id="ch1"></div></div>
+        <div class="chart"><h3>Key and ciphertext sizes (bytes, log scale)</h3><div class="lg" id="lg2"></div><div id="ch2"></div></div>
+        <div class="chart"><h3>Peak memory above an empty process (KB)</h3><div class="lg" id="lg3"></div><div id="ch3"></div>
+          <div class="note">Coarse: dominated by loading shared libraries, so no conclusion about relative memory use should be drawn.</div></div>
+        <div class="chart"><h3>This run vs. benchmark average</h3><div id="tbl"></div>
+          <div class="note">&ldquo;This run&rdquo; is one cold single call (includes the AES-GCM step); the benchmark is the average of thousands of calls.</div></div>
+      </div>
+      <div class="chart" style="margin-top:16px"><h3>What the numbers say</h3><ul class="take" id="take"></ul></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const COLORS = {"ML-KEM-512":"var(--a1)","RSA-2048":"var(--a2)","X25519":"var(--a3)"};
+const ID2ALG = {kyber:"ML-KEM-512", rsa:"RSA-2048", x25519:"X25519"};
+let enc = null;
+
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
+async function api(method, url, body){
+  const r = await fetch(url, method==="POST" ? {method, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const j = await r.json();
+  if(!r.ok) throw new Error(j.error || "Request failed");
+  return j;
+}
+function fmtUs(v){ if(v>=1e6) return (v/1e6).toFixed(2)+" s"; if(v>=1e3) return (v/1e3).toFixed(1)+" ms"; return (v<10?v.toFixed(1):v.toFixed(0))+" \u00b5s"; }
+function fmtNum(v){ return v>=1000 ? v.toLocaleString("en-US") : String(Math.round(v*10)/10); }
+function bytes(hex){ return hex.length/2; }
+
+/* ---------------- Step 1 -> 2 : encrypt ---------------- */
+$("#txt").addEventListener("input", () => {
+  const n = new TextEncoder().encode($("#txt").value).length;
+  $("#cnt").textContent = n ? n + " bytes" : "Default text is used if the box is empty.";
+});
+$("#btnEnc").addEventListener("click", async () => {
+  $("#err").textContent = "";
+  $("#btnEnc").disabled = true; $("#btnEnc").textContent = "Encrypting\u2026";
+  try{
+    enc = await api("POST", "/api/encrypt", {text: $("#txt").value});
+    renderCards();
+    $("#encSec").classList.remove("hidden");
+    $("#anaSec").classList.add("hidden");
+    $("#btnDec").disabled = false;
+    $("#encSec").scrollIntoView({behavior:"smooth", block:"start"});
+  }catch(e){ $("#err").textContent = e.message; }
+  $("#btnEnc").disabled = false; $("#btnEnc").textContent = "Encrypt";
+});
+
+function renderCards(){
+  const host = $("#cards"); host.replaceChildren();
+  for(const s of enc.schemes){
+    const alg = ID2ALG[s.id];
+    const card = el("div","card"); card.id = "card-"+s.id;
+    const head = el("div","head");
+    const dot = el("span","dot"); dot.style.background = COLORS[alg];
+    head.append(dot, el("h3","",s.name), el("span","badge",s.desc));
+    card.append(head);
+
+    const st = el("div","stats");
+    const stat = (label,val)=>{ const d=el("div"); d.append(el("b","",val), document.createTextNode(label)); return d; };
+    st.append(stat("public key", fmtNum(bytes(s.pk))+" B"), stat("KEM ciphertext", fmtNum(bytes(s.kem_ct))+" B"), stat("total packet", fmtNum(s.wire_bytes)+" B"));
+    card.append(st);
+
+    const pk = el("div","packet");
+    for(const [k,cls] of [["kem_ct","kem"],["nonce","nonce"],["ct","ct"],["auth_tag","tag"]]){
+      pk.append(el("span",cls,s[k]));
+    }
+    card.append(pk);
+    const only = el("div","hint","Encrypted text only (AES-256-GCM, "+bytes(s.ct)+" B):");
+    const onlyHex = el("div","packet"); onlyHex.style.maxHeight="90px";
+    onlyHex.append(el("span","ct",s.ct));
+    card.append(only, onlyHex);
+
+    const row = el("div","row"); row.style.margin = "0";
+    const cp = el("button","secondary","Copy packet (hex)");
+    cp.addEventListener("click", async () => {
+      try{ await navigator.clipboard.writeText(s.kem_ct+s.nonce+s.ct+s.auth_tag); cp.textContent="Copied"; }
+      catch(_){ cp.textContent="Copy failed"; }
+      setTimeout(()=>cp.textContent="Copy packet (hex)",1500);
+    });
+    row.append(cp, el("span","hint","encrypt: "+fmtUs(s.kem_us+s.aes_us)+" \u00b7 key pair: "+fmtUs(s.keygen_us)));
+    card.append(row);
+
+    const det = el("details"); det.append(el("summary","","Keys and secrets (details)"));
+    for(const [lab,val] of [["Receiver public key ("+bytes(s.pk)+" B)", s.pk],
+                            ["Shared secret from the KEM (32 B, never sent)", s.secret],
+                            ["Derived AES-256 key = SHA-256(label || secret)", s.key]]){
+      det.append(el("div","",lab), el("pre","",val));
+    }
+    det.append(el("div","", "Secret key: "+s.sk_len+" bytes, kept by the receiver (not shown)."));
+    card.append(det);
+
+    card.append(el("div","dec hidden"));
+    host.append(card);
+  }
+}
+
+/* ---------------- Step 2 -> 3 : decrypt ---------------- */
+$("#btnDec").addEventListener("click", async () => {
+  if(!enc) return;
+  $("#btnDec").disabled = true; $("#btnDec").textContent = "Decrypting\u2026";
+  try{
+    const out = await api("POST", "/api/decrypt", {session: enc.session});
+    for(const r of out.results){
+      const card = $("#card-"+r.id); const box = card.querySelector(".dec");
+      box.replaceChildren(); box.classList.remove("hidden");
+      const title = el("div","", ""); 
+      title.append(el("span", r.ok ? "ok":"bad", r.ok ? "\u2714 Decrypted successfully" : "\u2718 Decryption failed"));
+      box.append(title, el("div","txt", r.recovered));
+      const chk = el("div","checks");
+      chk.append(
+        document.createTextNode("KEM secret matches sender: "), el("span", r.secret_ok?"ok":"bad", r.secret_ok?"yes":"NO"),
+        el("br"), document.createTextNode("AES-GCM tag verified: "), el("span", r.tag_ok?"ok":"bad", r.tag_ok?"yes":"NO"),
+        el("br"), document.createTextNode("decrypt time: "+fmtUs(r.kem_us+r.aes_us)+"  (KEM "+fmtUs(r.kem_us)+" + AES "+fmtUs(r.aes_us)+")"));
+      box.append(chk);
+    }
+    enc.decrypted = out.results;
+    await showAnalysis();
+  }catch(e){ $("#err").textContent = e.message; }
+  $("#btnDec").disabled = false; $("#btnDec").textContent = "Decrypt";
+});
+
+/* ---------------- Analysis (benchmark CSV data) ---------------- */
+async function showAnalysis(){
+  const sec = $("#anaSec"); sec.classList.remove("hidden");
+  $("#anaMsg").replaceChildren(); $("#anaBody").classList.add("hidden");
+  let b;
+  try{ b = await api("GET", "/api/benchmark"); }
+  catch(e){ $("#anaMsg").append(el("div","err", e.message)); sec.scrollIntoView({behavior:"smooth"}); return; }
+  const algs = b.order;
+  const T = (a,op)=>b.timing[a][op].mean;
+
+  legend("#lg1", algs); legend("#lg2", algs); legend("#lg3", algs);
+  barChart($("#ch1"), {
+    cats:["Key generation","Encapsulation / encryption","Decapsulation / decryption"], log:true, fmt:fmtUs,
+    series: algs.map(a=>({name:a,color:COLORS[a],values:[T(a,"keygen"),T(a,"encaps"),T(a,"decaps")]}))});
+  barChart($("#ch2"), {
+    cats:["Public key","Secret key","Ciphertext"], log:true, fmt:v=>fmtNum(v)+" B",
+    series: algs.map(a=>({name:a,color:COLORS[a],values:[b.sizes[a].pk,b.sizes[a].sk,b.sizes[a].ct]}))});
+  const memAlgs = algs.filter(a=>b.memory[a]!==null);
+  barChart($("#ch3"), {
+    cats:["Peak RSS above baseline"], log:false, fmt:v=>fmtNum(v)+" KB",
+    series: memAlgs.map(a=>({name:a,color:COLORS[a],values:[b.memory[a]]}))});
+
+  // table: this run vs benchmark
+  const tb = $("#tbl"); tb.replaceChildren();
+  const t = el("table"); const hr = el("tr");
+  for(const h of ["Algorithm","Encrypt (this run)","Encrypt (avg)","Decrypt (this run)","Decrypt (avg)"]) hr.append(el("th","",h));
+  t.append(hr);
+  for(const a of algs){
+    const id = Object.keys(ID2ALG).find(k=>ID2ALG[k]===a);
+    const s = enc.schemes.find(x=>x.id===id), r = enc.decrypted.find(x=>x.id===id);
+    const tr = el("tr");
+    tr.append(el("td","",a), el("td","",fmtUs(s.kem_us+s.aes_us)), el("td","",fmtUs(T(a,"encaps"))),
+              el("td","",fmtUs(r.kem_us+r.aes_us)), el("td","",fmtUs(T(a,"decaps"))));
+    t.append(tr);
+  }
+  tb.append(t);
+
+  // takeaways computed from the data
+  const K="ML-KEM-512", R="RSA-2048", X="X25519", ul=$("#take"); ul.replaceChildren();
+  const li = txt => ul.append(el("li","",txt));
+  const x = v => (v>=100? Math.round(v).toLocaleString("en-US") : v.toFixed(1))+"\u00d7";
+  li("Key generation: "+K+" ("+fmtUs(T(K,"keygen"))+") is "+x(T(R,"keygen")/T(K,"keygen"))+" faster than "+R+" and "+x(T(X,"keygen")/T(K,"keygen"))+" faster than "+X+".");
+  li("Decapsulation / decryption: "+K+" is "+x(T(R,"decaps")/T(K,"decaps"))+" faster than "+R+" and "+x(T(X,"decaps")/T(K,"decaps"))+" faster than "+X+".");
+  const e = T(R,"encaps")/T(K,"encaps");
+  li("Encapsulation / encryption: "+(e<1
+      ? R+" encryption is "+x(1/e)+" faster than "+K+" (small public exponent), but "+K+" is "+x(T(X,"encaps")/T(K,"encaps"))+" faster than "+X+"."
+      : K+" is "+x(e)+" faster than "+R+" and "+x(T(X,"encaps")/T(K,"encaps"))+" faster than "+X+"."));
+  const wire = a => b.sizes[a].pk + b.sizes[a].ct;
+  li("The price is size: public key + ciphertext is "+fmtNum(wire(K))+" B for "+K+", "+fmtNum(wire(R))+" B for "+R+" and "+fmtNum(wire(X))+" B for "+X+" ("+x(wire(K)/wire(X))+" the X25519 size).");
+  li("Security note: X25519 and RSA-2048 are not quantum-resistant; the three do not offer equal security levels, so this compares practical cost only.");
+
+  $("#anaBody").classList.remove("hidden");
+  sec.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function legend(sel, algs){
+  const h = $(sel); h.replaceChildren();
+  for(const a of algs){ const s=el("span"); const i=el("i"); i.style.background=COLORS[a]; s.append(i, document.createTextNode(a)); h.append(s); }
+}
+
+function niceMax(v){ const p=Math.pow(10,Math.floor(Math.log10(v))); for(const m of [1,2,2.5,5,10]) if(v<=m*p) return m*p; return 10*p; }
+function tickLabel(v){ if(v>=1e6) return (v/1e6)+"M"; if(v>=1e3) return (v/1e3)+"k"; return String(v); }
+
+function barChart(host, o){
+  const NS="http://www.w3.org/2000/svg";
+  const W=640,H=330,m={l:56,r:12,t:26,b:46}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const all=o.series.flatMap(s=>s.values).filter(v=>v>0);
+  let lo,hi;
+  if(o.log){
+    const mn=Math.min(...all), mx=Math.max(...all);
+    lo=Math.pow(10,Math.floor(Math.log10(mn))); if(mn<=lo) lo/=10;
+    hi=Math.pow(10,Math.ceil(Math.log10(mx))); if(mx>=hi) hi*=10;
+  } else { lo=0; hi=niceMax(Math.max(...all)); }
+  const L=v=>Math.log10(v);
+  const y=v=>o.log ? m.t+ih*(1-(L(Math.max(v,lo))-L(lo))/(L(hi)-L(lo))) : m.t+ih*(1-v/hi);
+  const svg=document.createElementNS(NS,"svg"); svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  const add=(tag,attrs,text)=>{ const n=document.createElementNS(NS,tag); for(const k in attrs) n.setAttribute(k,attrs[k]); if(text!==undefined) n.textContent=text; svg.append(n); return n; };
+
+  const ticks=[];
+  if(o.log){ for(let e=Math.round(L(lo)); e<=Math.round(L(hi)); e++) ticks.push(Math.pow(10,e)); }
+  else { for(let i=0;i<=5;i++) ticks.push(hi*i/5); }
+  for(const t of ticks){
+    add("line",{x1:m.l,x2:W-m.r,y1:y(t),y2:y(t),class:"grid"});
+    add("text",{x:m.l-6,y:y(t)+4,"text-anchor":"end",class:"axis"}, o.log?tickLabel(t):fmtNum(t));
+  }
+  const gw=iw/o.cats.length, bw=gw*0.7/o.series.length, base=m.t+ih;
+  o.cats.forEach((c,gi)=>{
+    o.series.forEach((s,si)=>{
+      const v=s.values[gi]; if(!(v>0)) return;
+      const x0=m.l+gi*gw+gw*0.15+si*bw, top=y(v);
+      add("rect",{x:x0+1,y:top,width:Math.max(bw-2,1),height:Math.max(base-top,0.5),fill:s.color,rx:2});
+      add("text",{x:x0+bw/2,y:top-4,"text-anchor":"middle",style:"font-size:10px"}, o.fmt(v));
+    });
+    add("text",{x:m.l+gi*gw+gw/2,y:H-m.b+20,"text-anchor":"middle"}, c);
+  });
+  add("line",{x1:m.l,x2:W-m.r,y1:base,y2:base,stroke:"var(--mut)","stroke-width":1});
+  host.replaceChildren(svg);
+}
+</script>
+</body>
+</html>
