@@ -38,8 +38,9 @@ Bhilai, India}
 Shri Shankaracharya Technical Campus\\
 Bhilai, India}
 \and
-\IEEEauthorblockN{Sampada Vishwas Massey}
-\IEEEauthorblockA{Dept.\ of Computer Science \& Engg.\\
+\IEEEauthorblockN{Prof.\ Sampada Vishwas Massey}
+\IEEEauthorblockA{Project Guide\\
+Dept.\ of Computer Science \& Engg.\\
 Shri Shankaracharya Technical Campus\\
 Bhilai, India}
 }
@@ -54,27 +55,23 @@ laptop to replace them.}}
 \par\medskip
 \fi
 
-
 \begin{abstract}
-Quantum computers able to run Shor's algorithm would break RSA and elliptic-curve key
-exchange. NIST has answered with ML-KEM (FIPS~203), a module-lattice key encapsulation
-mechanism derived from CRYSTALS-Kyber. Whether it can replace today's primitives depends
-on what it costs in time and bandwidth. This paper measures that cost for ML-KEM-512, using
-the liboqs implementation, against RSA-2048 with OAEP and X25519. All three are driven
-through one KEM-style interface that establishes a 32-byte shared secret, each is checked
-for correctness before it is timed, and the whole measurement is repeated in \Rounds{}
-independent rounds so that every mean comes with a 95\% confidence interval. On an
-\CpuModel{} under \OsName{}, ML-KEM-512 generates a key pair in \KemKeygenMean\us{} on
-average, against \XKeygenMean\us{} for X25519 and \RsaKeygenMeanMs{}\,ms for RSA-2048
-(95\% interval \RsaKeygenCILowMs--\RsaKeygenCIHighMs\,ms), and it decapsulates in
-\KemDecapsMean\us{} against \RsaDecapsMean\us{} for RSA-2048 decryption. The price is
-size: the ML-KEM-512 public key (800 bytes) and ciphertext (768 bytes) are about three
-times those of RSA-2048 and roughly 25 times those of X25519. The benchmark code, raw data
-and a terminal and browser demonstration are public. We also state the limits of the
-study: the three algorithms offer different security levels (RSA-2048 is weaker than
-ML-KEM-512, whose classical equal-strength partner is RSA-3072), the measurements come
-from one laptop-class processor, the memory readings are too coarse to support
-conclusions, and the ML-KEM core is a library implementation rather than our own.
+A large enough quantum computer running Shor's algorithm would break RSA and
+elliptic-curve key exchange. NIST's replacement for key establishment is ML-KEM
+(FIPS~203), a module-lattice key encapsulation mechanism based on CRYSTALS-Kyber. We
+measured how much ML-KEM-512 costs in time and bandwidth compared with RSA-2048 (OAEP)
+and X25519, using liboqs for ML-KEM and OpenSSL for the other two. All three schemes run
+behind the same KEM-style interface, each one is checked for correctness before timing,
+and the whole benchmark is repeated in \Rounds{} independent rounds so that every mean has a
+95\% confidence interval. On an \CpuModel{} under \OsName{}, ML-KEM-512 key generation
+takes \KemKeygenMean\us{} on average, compared with \XKeygenMean\us{} for X25519 and
+\RsaKeygenMeanMs{}\,ms for RSA-2048. Decapsulation takes \KemDecapsMean\us{}, against
+\RsaDecapsMean\us{} for RSA-2048 decryption. ML-KEM pays for this speed in size. Its
+800-byte public key and 768-byte ciphertext are about three times as large as RSA-2048's
+and about 25 times as large as X25519's. The code, raw data and a terminal and browser
+demonstration are public. The study has clear limits. The three schemes do not have the
+same security level, the results come from one laptop, the memory readings are too coarse
+to compare the schemes, and the ML-KEM code is the library's, not ours.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -90,42 +87,37 @@ Both depend on problems, integer factoring and the discrete logarithm, that Shor
 algorithm solves in polynomial time on a quantum computer~\cite{shor}. No machine of the
 required size exists yet; one published estimate puts the cost of factoring a 2048-bit RSA
 modulus at about twenty million noisy qubits running for roughly eight
-hours~\cite{gidney2021}, and a later refinement lowers the qubit count to under one
-million for a run of less than a week~\cite{gidney2025}. The concern is nonetheless
-immediate, because traffic recorded today can be decrypted later, once such a machine
-exists, a risk whose timing implications are discussed in~\cite{mosca}.
+hours~\cite{gidney2021}, and later estimates are lower still. The problem is already real,
+though, because traffic recorded today can be decrypted once such a machine exists.
 
-NIST ran a multi-year public process to choose replacements~\cite{nistir8413} and in
-August 2024 published FIPS~203, which standardizes the module-lattice key encapsulation
+After a public competition that ran for several years, NIST published FIPS~203 in
+August 2024, which standardizes the module-lattice key encapsulation
 mechanism ML-KEM~\cite{fips203}. ML-KEM is derived from CRYSTALS-Kyber, and the older name
 is still common in the literature. The two differ in several details and are not
 interoperable~\cite{fips203}, so figures for one should not be quoted for the other
 without care. NIST's transition guidance deprecates every approved quantum-vulnerable
 public-key algorithm after 2030, RSA and elliptic-curve Diffie--Hellman at all key sizes
-included, and disallows them after 2035~\cite{nistir8547}. A standard does not settle the
-engineering question, however. Lattice schemes use larger keys and ciphertexts than RSA
+included, and disallows them after 2035~\cite{nistir8547}. The standard does not tell an
+engineer what the switch will cost. Lattice schemes use larger keys and ciphertexts than RSA
 or elliptic curves, and their arithmetic on polynomials behaves differently from
 big-integer or curve arithmetic. Anyone planning a migration needs measured numbers, on
 hardware they can reproduce, for the operations a handshake actually performs.
 
-This paper provides such numbers for the smallest parameter set, ML-KEM-512, set against
-RSA-2048 with OAEP~\cite{rfc8017} and X25519~\cite{rfc7748}, the two classical mechanisms
-most often replaced or supplemented. Our contributions are (i) a benchmarking harness that
-puts all three behind one KEM-style interface; (ii) measurements of key generation,
-encapsulation and decapsulation time, repeated over \Rounds{} independent rounds and
-reported with confidence intervals, together with key and ciphertext sizes; (iii) two
-consistency checks, one against OpenSSL's own speed tool on the same machine and one
-against an earlier single run on a second laptop; (iv) an analysis of the trade-offs with
-an explicit list of the limits of the comparison; and (v) a public artifact that contains
-the benchmark, a command-line tool that regenerates every table and figure of this paper,
-and a terminal and browser demonstration of hybrid encryption with all three algorithms
-(Section~\ref{sec:artifact}).
+In this paper we measure the smallest parameter set, ML-KEM-512, against RSA-2048 with
+OAEP~\cite{rfc8017} and X25519~\cite{rfc7748}, the two classical schemes it is most likely
+to replace or run alongside. We built a benchmark that puts all three behind one KEM-style
+interface and timed key generation, encapsulation and decapsulation over \Rounds{}
+independent rounds, reporting each mean with a confidence interval. We also recorded key
+and ciphertext sizes, compared our classical timings with OpenSSL's own speed tool and with
+an earlier single run on another laptop, and wrote down where the comparison stops being
+fair. The code, the raw data and a small tool that rebuilds every table and figure of
+this paper are public, together with a terminal and browser demonstration of hybrid
+encryption (Section~\ref{sec:artifact}).
 
-We want to be clear about scope. ML-KEM-512 itself comes from the liboqs
-library~\cite{liboqs}; we did not write a new implementation. We chose the smallest
-parameter set because it is the lower bound of the cost range; deployed hybrid schemes
-more often use ML-KEM-768, which we leave to future work (Section~\ref{sec:equal}). The
-contribution is the measurement and its interpretation.
+We did not implement ML-KEM ourselves. The code under test is the liboqs
+library~\cite{liboqs}, and our work is the measurement and what it shows. We picked the
+smallest parameter set because it marks the low end of the cost. Deployed hybrid schemes
+usually use ML-KEM-768, which we leave for future work (Section~\ref{sec:equal}).
 
 Section~\ref{sec:background} gives the background, Section~\ref{sec:related} briefly
 reviews related work, Section~\ref{sec:method} describes the method,
@@ -163,10 +155,9 @@ Without $e$ this would be ordinary linear algebra. With it, Regev showed a quant
 reduction from worst-case lattice problems~\cite{regev}, and no efficient quantum
 algorithm for LWE itself is known.
 
-Plain LWE needs large keys because the matrix $A$ must be stored or transmitted. Ring
-variants~\cite{lpr}, and the earlier NTRU cryptosystem~\cite{ntru}, work with polynomials
-instead of integers, which shrinks keys considerably. Module variants sit between the
-two: the entries are polynomials in
+Plain LWE needs large keys because the matrix $A$ has to be stored or sent. Ring-LWE
+works with polynomials instead of integers, which makes the keys much smaller. Module-LWE
+sits between the two. The entries of $A$ are polynomials in
 \begin{equation}
 R_q = \mathbb{Z}_q[X]/(X^{256}+1),
 \end{equation}
@@ -220,8 +211,7 @@ $\mathbb{Z}_q[X]/(X^2 - \zeta_i)$~\cite{fips203}.
 \subsection{The Encryption Core and the Fujisaki--Okamoto Transform}
 
 ML-KEM wraps a public-key encryption scheme, K-PKE, in a variant of the
-Fujisaki--Okamoto (FO) transform~\cite{fo} with implicit rejection, whose security
-analysis is given in~\cite{hhk}. K-PKE key generation samples $s$ and $e$ and publishes
+Fujisaki--Okamoto (FO) transform~\cite{fo} with implicit rejection. K-PKE key generation samples $s$ and $e$ and publishes
 \begin{equation}
 t = As + e
 \end{equation}
@@ -255,8 +245,8 @@ c' &= \text{K-PKE.Enc}(pk, m', r'),
 where $h$ is the stored hash of $pk$ and $G$ is SHA3-512 in FIPS~203. If $c' = c$, the
 receiver returns $K'$. Otherwise it returns $J(z \,\|\, c)$, where $z$ is a secret random
 value kept in $sk$. This ``implicit rejection'' gives a malformed ciphertext a
-pseudorandom key rather than an error an attacker could observe; our browser
-demonstration shows exactly this when a ciphertext bit is flipped.
+pseudorandom key instead of an error that an attacker could observe. Our browser
+demonstration shows this when a ciphertext bit is flipped.
 
 The object sizes in FIPS~203 follow directly from the parameters:
 \begin{align}
@@ -269,30 +259,24 @@ the library reports in Section~\ref{sec:results}.
 
 \section{Related Work}\label{sec:related}
 
-The Kyber designers describe the scheme and report the speed of reference and vectorized
-implementations in~\cite{kyber}, with the full specification in~\cite{kyberspec}. The Open
-Quantum Safe project created liboqs as a common interface for prototyping and
-benchmarking post-quantum algorithms~\cite{liboqs,oqs}, which is why we use it here. Large
-cross-platform measurement collections exist, notably eBACS/SUPERCOP~\cite{ebacs} for
-key-exchange and encryption primitives and pqm4~\cite{pqm4} for ARM Cortex-M4
-microcontrollers. On the classical side, Curve25519 was designed for fast
-Diffie--Hellman~\cite{curve25519} and is specified for protocol use in~\cite{rfc7748},
-and RSA with OAEP is specified in~\cite{rfc8017}.
+The Kyber designers give the speed of their reference and vectorized code
+in~\cite{kyber}, and the full specification in~\cite{kyberspec}. The Open Quantum Safe
+project wrote liboqs as a common interface for trying out and benchmarking post-quantum
+algorithms~\cite{liboqs}, which is why we use it. eBACS/SUPERCOP~\cite{ebacs} collects
+measurements of many primitives on many desktop and server processors.
 
-Published performance figures for these primitives come from many different processors,
-compilers and build settings, so they cannot simply be set side by side. Recent work also
-stresses how results are reported. Riou et al.\ analyse why ML-DSA benchmarks are often
-non-comparable and propose reporting conventions~\cite{riou}; their subject is
-signatures, but the advice to state the measurement boundary, the variant and the sample
-size applies equally here, and Section~\ref{sec:method} follows it. Chhetri
+Published numbers for these schemes come from different processors, compilers and build
+settings, so they cannot simply be put in one table. Riou et al.\ show why ML-DSA
+benchmarks are often not comparable and suggest what a report should state~\cite{riou}.
+Their paper is about signatures, but the advice (state what is timed, which variant, and
+how many samples) applies here too, and we follow it in Section~\ref{sec:method}. Chhetri
 benchmarks ML-KEM and ML-DSA on a Cortex-M0+ microcontroller against ECDH P-256 and
 reports latency variance and memory alongside the means~\cite{chhetri}; our target
 is a laptop-class x86 processor.
 
-Our study is complementary to these. It fixes one harness and runs ML-KEM-512, RSA-2048
-and X25519 through the same KEM interface. It answers a narrower question than the
-cross-platform collections, but it keeps the comparison between the three algorithms free
-of differences in method. We do not compare our absolute numbers with those collections;
+Our question is narrower than those collections answer. We run all three schemes through
+the same code on the same machine, so differences in method cannot creep into the
+comparison. We do not compare our absolute numbers with those collections;
 instead we cross-check the classical figures against OpenSSL's speed tool on the same
 machine (Section~\ref{sec:crosscheck}).
 
@@ -303,8 +287,8 @@ machine (Section~\ref{sec:crosscheck}).
 All measurements reported in the main tables ran on a single laptop (Table~\ref{tab:platform}).
 The benchmark is a single-threaded C++17 program. RSA-2048 and X25519 come from
 OpenSSL~\cite{openssl}. ML-KEM-512 comes from a liboqs \LiboqsVersion{} build with
-ML-KEM-512 enabled, linked as a shared library~\cite{liboqs}; by default this release uses
-the mlkem-native implementation~\cite{mlkemnative}, and the build selects its x86-64
+ML-KEM-512 enabled, linked as a shared library~\cite{liboqs}. By default this release uses the mlkem-native
+implementation, and the build selects its x86-64
 assembly back end at run time when the processor supports AVX2. The program records
 whether AVX2 is present; on this machine it was \AvxTwo. Processes were \PinnedCore, the
 processor frequency was not fixed, and no other heavy program was running.
@@ -338,7 +322,7 @@ key, the ciphertext is the 32-byte ephemeral public key, and decapsulation combi
 receiver's private key with that ciphertext. The raw Diffie--Hellman output is used as the
 secret without a key derivation step, which a deployed scheme would add; its cost is
 negligible beside a scalar multiplication. In the code the three schemes implement one
-abstract class, so the timing loop is literally the same for all of them.
+abstract class, so the timing loop is the same code for all of them.
 
 \begin{table}[t]
 \centering
@@ -425,8 +409,8 @@ modified ciphertext, tag or key. All checks passed in every run.
 
 After the rounds, the tool runs \texttt{openssl speed} for RSA-2048 and X25519 on the
 same machine and records the time per operation. OpenSSL's tool calls the primitives in a
-tight loop and reuses its contexts, so our harness, which creates a fresh EVP context for
-every call, should be somewhat slower; a large gap would indicate a measurement problem.
+tight loop and reuses its contexts. Our benchmark creates a fresh EVP context for every
+call, so it should be a little slower. A large gap would point to a measurement problem.
 
 \subsection{Artifact and Reproducibility}\label{sec:artifact}
 
@@ -436,7 +420,7 @@ standard-library Python command-line tool, \texttt{qsbench}, builds it, runs the
 records the platform (Table~\ref{tab:platform} is generated from that record), computes the
 statistics above and draws the figures. One further command, \texttt{qsbench paper},
 writes every number, table and figure of this paper from a chosen results folder, so the
-text cannot drift from the data. The repository ships the raw output of every round
+text and the data always match. The repository ships the raw output of every round
 behind this paper and of the earlier single run.
 
 Two demonstrations reuse the same code. A terminal walkthrough and a local browser page
@@ -574,10 +558,10 @@ Algorithm & Public key & Secret key & Ciphertext & On the wire \\
 Table~\ref{tab:crosscheck} compares our RSA and X25519 figures with \texttt{openssl speed}
 on the same machine. For RSA, the installed version of the tool times \CrossRsaOps, which
 use the same private- and public-key exponentiations as OAEP decryption and encryption but
-with simpler padding or none; for X25519 it times the key derivation alone. Our harness is slower
-by the factors in the last column, which is the expected cost of creating a fresh context
-and, for X25519, a peer-key object on every call. The agreement indicates that the
-classical figures are not distorted by the harness beyond this overhead, which also means
+with simpler padding or none. For X25519 it times the key derivation alone. Our benchmark
+is slower by the factors in the last column, which is about what creating a fresh context
+(and, for X25519, a peer-key object) on every call should cost. So the classical figures
+are not distorted beyond this overhead. It also means
 that the X25519 numbers in Table~\ref{tab:timing} somewhat overstate the cost of a tuned
 implementation (Limitation~8).
 
@@ -639,7 +623,7 @@ Section~\ref{sec:limits} returns to this point.
 
 \subsection{Speed Against Bandwidth}
 
-The results show the central trade-off of lattice-based key establishment. In this harness
+Our results show the usual trade-off of lattice-based key establishment. In our benchmark
 ML-KEM-512 is \FasterEverywhere. Its margin is wide against RSA decryption and key
 generation, between \SpeedupXMin{} and \SpeedupXMax{} times against X25519, and smallest
 against RSA encryption. It gets there because its arithmetic uses small integers modulo
@@ -666,7 +650,7 @@ Section~\ref{sec:crosscheck}, $\Delta t_{\text{cpu}}$ is somewhat overstated and
 understated, so the bandwidth penalty would matter on more links than this estimate
 suggests. The model ignores latency, packetization, loss and any overlap between
 computation and transfer, and our data cannot settle the question because we measured
-primitives rather than handshakes. It does show where to look. On a fast, reliable link the
+primitives rather than handshakes, but it shows where the cost will appear. On a fast, reliable link the
 larger messages may still push a handshake across a packet-size boundary, and on a
 constrained or lossy link the extra bytes dominate.
 
@@ -772,12 +756,9 @@ estimate puts the break-even link rate against X25519 near \BreakEven\,Mbit/s. T
 the limits listed above, in particular the use of a library implementation, the different
 security levels, the single main test machine and the coarse memory data.
 
-Several extensions would strengthen the work: measurements of RSA-3072 and of ML-KEM-768
-and -1024 against equal-strength RSA and elliptic-curve parameters, runs on native Linux
-with a fixed clock frequency, a from-scratch implementation of ML-KEM verified against
-liboqs, repeats on ARM devices such as the Raspberry Pi, heap profiling for memory,
-cycle-count measurements, end-to-end TLS handshake tests with hybrid key exchange, and a
-side-channel evaluation. The benchmark source code, build scripts and raw output files that
+The obvious next steps are to measure RSA-3072 and the larger ML-KEM parameter sets
+against equal-strength classical schemes, to repeat the runs on native Linux with a fixed
+clock and on ARM boards, and to time complete TLS handshakes with hybrid key exchange. The benchmark source code, build scripts and raw output files that
 produced every number in this paper are available in the project repository~\cite{repo}.
 
 \section*{Acknowledgment}
@@ -803,16 +784,6 @@ pp.~1484--1509, 1997.
 \bibitem{gidney2021} C.~Gidney and M.~Eker\aa, ``How to factor 2048 bit RSA integers in 8
 hours using 20 million noisy qubits,'' \emph{Quantum}, vol.~5, p.~433, 2021.
 
-\bibitem{gidney2025} C.~Gidney, ``How to factor 2048 bit RSA integers with less than a
-million noisy qubits,'' arXiv:2505.15917, 2025.
-
-\bibitem{mosca} M.~Mosca, ``Cybersecurity in an era with quantum computers: Will we be
-ready?'' \emph{IEEE Secur. Privacy}, vol.~16, no.~5, pp.~38--41, 2018.
-
-\bibitem{nistir8413} G.~Alagic \emph{et al.}, ``Status report on the third round of the
-NIST post-quantum cryptography standardization process,'' NIST Interagency Rep.~8413,
-National Institute of Standards and Technology, 2022.
-
 \bibitem{fips203} National Institute of Standards and Technology, ``Module-lattice-based
 key-encapsulation mechanism standard,'' Federal Information Processing Standards
 Publication 203, NIST, Aug. 2024, doi: 10.6028/NIST.FIPS.203.
@@ -835,14 +806,6 @@ experimenting with quantum-resistant cryptography,'' version 0.16.0. [Online]. A
 \bibitem{regev} O.~Regev, ``On lattices, learning with errors, random linear codes, and
 cryptography,'' \emph{J. ACM}, vol.~56, no.~6, pp.~34:1--34:40, 2009.
 
-\bibitem{lpr} V.~Lyubashevsky, C.~Peikert, and O.~Regev, ``On ideal lattices and learning
-with errors over rings,'' in \emph{Advances in Cryptology---EUROCRYPT 2010}, LNCS
-vol.~6110, Springer, 2010, pp.~1--23.
-
-\bibitem{ntru} J.~Hoffstein, J.~Pipher, and J.~H. Silverman, ``NTRU: A ring-based public
-key cryptosystem,'' in \emph{Algorithmic Number Theory (ANTS-III)}, LNCS vol.~1423,
-Springer, 1998, pp.~267--288.
-
 \bibitem{langlois} A.~Langlois and D.~Stehl\'e, ``Worst-case to average-case reductions
 for module lattices,'' \emph{Des. Codes Cryptogr.}, vol.~75, no.~3, pp.~565--599, 2015.
 
@@ -854,27 +817,12 @@ KEM,'' in \emph{Proc. IEEE Eur. Symp. Security Privacy (EuroS\&P)}, 2018, pp.~35
 encryption schemes,'' in \emph{Advances in Cryptology---CRYPTO 1999}, LNCS vol.~1666,
 Springer, 1999, pp.~537--554.
 
-\bibitem{hhk} D.~Hofheinz, K.~H\"ovelmanns, and E.~Kiltz, ``A modular analysis of the
-Fujisaki--Okamoto transformation,'' in \emph{Theory of Cryptography (TCC 2017)}, LNCS
-vol.~10677, Springer, 2017, pp.~341--371.
-
 \bibitem{kyberspec} R.~Avanzi \emph{et al.}, ``CRYSTALS-Kyber algorithm specifications and
 supporting documentation (version 3.02),'' 2021. [Online]. Available:
 \url{https://pq-crystals.org/kyber/}
 
-\bibitem{oqs} D.~Stebila and M.~Mosca, ``Post-quantum key exchange for the Internet and the
-Open Quantum Safe project,'' in \emph{Selected Areas in Cryptography---SAC 2016}, LNCS
-vol.~10532, Springer, 2017, pp.~14--37.
-
 \bibitem{ebacs} D.~J. Bernstein and T.~Lange, Eds., ``eBACS: ECRYPT benchmarking of
 cryptographic systems.'' [Online]. Available: \url{https://bench.cr.yp.to}
-
-\bibitem{pqm4} M.~J. Kannwischer, J.~Rijneveld, P.~Schwabe, and K.~Stoffelen, ``pqm4:
-Testing and benchmarking NIST PQC on ARM Cortex-M4,'' IACR Cryptology ePrint Archive,
-Report 2019/844, 2019.
-
-\bibitem{curve25519} D.~J. Bernstein, ``Curve25519: New Diffie--Hellman speed records,'' in
-\emph{Public Key Cryptography---PKC 2006}, LNCS vol.~3958, Springer, 2006, pp.~207--228.
 
 \bibitem{riou} S.~Riou, J.-Y. Park, L.~Anwar, A.~Poschmann, and M.~Hutter, ``Apples,
 oranges, and signatures: Pitfalls and methodology in ML-DSA benchmarking,'' IACR Cryptology
@@ -887,10 +835,6 @@ the RP2040,'' arXiv:2603.19340, 2026.
 
 \bibitem{openssl} OpenSSL Project, ``OpenSSL 3.0 documentation.'' [Online]. Available:
 \url{https://www.openssl.org/docs/}
-
-\bibitem{mlkemnative} Post-Quantum Cryptography Alliance, ``mlkem-native: A secure, fast
-and portable C implementation of ML-KEM.'' [Online]. Available:
-\url{https://github.com/pq-code-package/mlkem-native}
 
 \bibitem{repo} S.~Roy and B.~Y. Rao, ``quantum-safe-crypto: Benchmarks, terminal demo and
 web UI for ML-KEM-512, RSA-2048 and X25519,'' version 2.0. [Online]. Available:
