@@ -11,6 +11,8 @@
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{balance}
 
 \input{generated/results.tex}
 
@@ -27,18 +29,18 @@
 
 \author{
 \IEEEauthorblockN{Siddharth Roy}
-\IEEEauthorblockA{Dept.\ of Computer Science \& Engineering\\
-Shri Shankaracharya Technical Campus (SSTC)\\
-Junwani, Bhilai, India}
+\IEEEauthorblockA{Dept.\ of Computer Science \& Engg.\\
+Shri Shankaracharya Technical Campus\\
+Bhilai, India}
 \and
 \IEEEauthorblockN{B. Yochna Rao}
-\IEEEauthorblockA{Dept.\ of Computer Science \& Engineering\\
-Shri Shankaracharya Technical Campus (SSTC)\\
-Junwani, Bhilai, India}
+\IEEEauthorblockA{Dept.\ of Computer Science \& Engg.\\
+Shri Shankaracharya Technical Campus\\
+Bhilai, India}
 \and
-\IEEEauthorblockN{Prof.\ Sampada Vishwas Massey}
-\IEEEauthorblockA{Project Guide\\
-Shri Shankaracharya Technical Campus (SSTC)\\
+\IEEEauthorblockN{Sampada Vishwas Massey}
+\IEEEauthorblockA{Dept.\ of Computer Science \& Engg.\\
+Shri Shankaracharya Technical Campus\\
 Bhilai, India}
 }
 
@@ -52,15 +54,6 @@ laptop to replace them.}}
 \par\medskip
 \fi
 
-\begingroup\small\noindent
-\textit{AI-use disclosure (IACR Generative AI Policy): substantial AI contribution.}
-The benchmark software, the measurements and the raw data are the authors' own.
-An AI assistant (Anthropic's Claude) contributed to the analysis and verification of
-the results, the checking of technical statements and references, the revision of the
-text and equations, the restructuring of the benchmark tooling and plotting scripts, and
-the \LaTeX{} typesetting. The authors have reviewed the whole paper and are responsible
-for its content.\par
-\endgroup
 
 \begin{abstract}
 Quantum computers able to run Shor's algorithm would break RSA and elliptic-curve key
@@ -350,16 +343,19 @@ abstract class, so the timing loop is literally the same for all of them.
 \begin{table}[t]
 \centering
 \caption{How Each Algorithm Is Used as a KEM}\label{tab:kemuse}
-\small
-\begin{tabular}{@{}>{\raggedright}p{0.17\columnwidth}>{\raggedright}p{0.22\columnwidth}>{\raggedright}p{0.24\columnwidth}>{\raggedright\arraybackslash}p{0.24\columnwidth}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
  & KeyGen & Encaps & Decaps \\
 \midrule
 ML-KEM-512 & native key pair & native encapsulation & native decapsulation \\
+\addlinespace
 RSA-2048 & RSA key pair & OAEP encryption of a random 32-byte secret & OAEP decryption \\
+\addlinespace
 X25519 & static key pair & ephemeral key pair, then Diffie--Hellman & Diffie--Hellman with the ephemeral key \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \subsection{Timing Procedure}\label{sec:timing}
@@ -513,6 +509,8 @@ decapsulation) because it generates an ephemeral key as well.
 \begin{table}[t]
 \centering
 \caption{Speed-up of ML-KEM-512 (Ratio of Times, 95\% CI)}\label{tab:speedup}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lll@{}}
 \toprule
 Operation & RSA-2048 / ML-KEM & X25519 / ML-KEM \\
@@ -601,7 +599,7 @@ The cross-check was not run for this results folder.
 \fi
 
 \ifHaveComparison
-\subsection{A Second Machine}
+\subsection{A Second Machine}\label{sec:second}
 
 An earlier version of this study made a single run on a different laptop
 (\CmpCpuModel, \CmpSoftware). Table~\ref{tab:compare}
@@ -731,15 +729,15 @@ implementation as built here, with its run-time selection of the x86-64 back end
 builds or libraries can give considerably different timings.
 \item \emph{Different security levels.} As noted in Section~\ref{sec:equal}, RSA-2048 is
 weaker than ML-KEM-512 and X25519 is not quantum resistant. RSA-3072 was not measured.
-\item \emph{Frequency not fixed.} The processor mixes performance and efficiency cores and
-boosts its clock dynamically; we did not fix the frequency, and under WSL2 the mapping of
+\item \emph{Frequency not fixed.} The processor boosts its clock dynamically with load and
+temperature; we did not fix the frequency, and under WSL2 the mapping of
 virtual to physical cores is not under our control. Repeating the measurement over
 \Rounds{} rounds in shuffled order exposes this noise in the confidence intervals rather
 than removing it.
 \item \emph{One main machine and one software stack.} The main results come from one
-laptop processor under WSL2. The second machine (if shown) had the same software and a
-similar processor; the numbers should not be transferred to other hardware without
-remeasuring.
+laptop processor under WSL2. The second machine (if shown) differs in processor and, as
+stated in Section~\ref{sec:second}, possibly in software versions; the numbers should not be
+transferred to other hardware without remeasuring.
 \item \emph{Coarse memory measurement.} Peak resident memory is dominated by the process
 baseline and shared libraries. A heap profiler would be needed to compare the algorithms'
 own memory use.
@@ -782,6 +780,19 @@ cycle-count measurements, end-to-end TLS handshake tests with hybrid key exchang
 side-channel evaluation. The benchmark source code, build scripts and raw output files that
 produced every number in this paper are available in the project repository~\cite{repo}.
 
+\section*{Acknowledgment}
+We thank Shri Shankaracharya Technical Campus, Bhilai, and the Department of Computer
+Science and Engineering for their support, and Dr.\ Abha Choubey, Head of the Department.
+
+\textit{AI-use disclosure (IACR policy on generative AI):} substantial AI contribution.
+The benchmark software, the measurements and the raw data are the authors' own.
+An AI assistant (Anthropic's Claude) contributed to the analysis and verification of
+the results, the checking of technical statements and references, the revision of the
+text and equations, the restructuring of the benchmark tooling and plotting scripts, and
+the \LaTeX{} typesetting. The authors have reviewed the whole paper and are responsible
+for its content.
+
+\balance
 \begin{thebibliography}{99}
 \footnotesize
 

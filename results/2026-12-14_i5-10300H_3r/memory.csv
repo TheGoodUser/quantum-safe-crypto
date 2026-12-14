@@ -1,0 +1,5 @@
+algorithm,peak_rss_kb,above_baseline_kb,rounds,min_kb,max_kb
+baseline,5888,0,3,5888,5888
+ML-KEM-512,9088,3200,3,8960,9088
+RSA-2048,9344,3456,3,9344,9344
+X25519,9088,3200,3,8832,9088

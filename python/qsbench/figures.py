@@ -118,8 +118,10 @@ def make_figures(run_dir, out_dir=None):
             ax.set_xlabel("Round")
             ax.grid(axis="y", color=GRID, linewidth=0.6)
         axes[0].set_ylabel("Round mean / overall mean (%)")
-        axes[0].legend(frameon=False, fontsize=6.5)
-        fig.tight_layout()
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.legend(handles, labels, frameon=False, ncol=3, loc="upper center",
+                   bbox_to_anchor=(0.5, 1.0))
+        fig.tight_layout(rect=(0, 0, 1, 0.9))
         _save(fig, out_dir, "fig_rounds")
         plt.close(fig)
 

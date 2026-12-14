@@ -7,6 +7,7 @@ benchmark therefore updates every number in the paper at once.
 """
 import math
 import os
+import re
 import shutil
 import subprocess
 
@@ -154,7 +155,7 @@ def _macros(data, env, compare):
 
     # Platform.
     kb = env.get("kembench", {})
-    put("CpuModel", tex_escape(env.get("cpu_model", "unknown")))
+    put("CpuModel", tex_escape(clean_cpu(env.get("cpu_model"))))
     put("OsName", tex_escape(env.get("os", "Linux")) + (" under WSL2" if env.get("wsl") else ""))
     put("LiboqsVersion", tex_escape(kb.get("liboqs_version", "?")))
     put("OpensslVersion", tex_escape(kb.get("openssl_version", "?").replace("OpenSSL ", "").split(" ")[0]))
@@ -169,11 +170,20 @@ def _macros(data, env, compare):
     if compare:
         ref = compare["timing"]
         rs = [t[a][op]["mean"] / ref[a][op]["mean"] for a in t for op in paths.OPERATIONS]
-        put("CmpCpuModel", tex_escape(compare["environment"].get("cpu_model", "another machine")))
+        put("CmpCpuModel", tex_escape(clean_cpu(compare["environment"].get("cpu_model"))))
         put("CmpRatioMin", num(min(rs), 2))
         put("CmpRatioMax", num(max(rs), 2))
         put("CmpSoftware", tex_escape(software_note(env, compare["environment"])))
     return m
+
+
+def clean_cpu(name):
+    """'Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz' -> 'Intel Core i5-10300H'."""
+    name = re.sub(r"\((R|TM|r|tm)\)", "", name or "unknown")
+    name = re.sub(r"\s*@.*$", "", name)
+    name = re.sub(r"\b(CPU|Processor)\b", "", name)
+    name = re.sub(r"\b\d+(th|st|nd|rd) Gen\b", "", name)
+    return re.sub(r"\s+", " ", name).strip() or "unknown"
 
 
 def _versions(env):
@@ -309,8 +319,11 @@ def export(run_dir, compare_dir=None):
         _write("table_crosscheck.tex", cc)
 
     fig_src = os.path.join(run_dir, "figures")
-    if not os.path.exists(os.path.join(fig_src, "fig_timing.pdf")):
+    try:  # redraw, so the paper always uses the current figure style
         figures.make_figures(run_dir)
+    except ImportError:
+        if not os.path.exists(os.path.join(fig_src, "fig_timing.pdf")):
+            raise
     for name in os.listdir(fig_src):
         shutil.copy(os.path.join(fig_src, name), FIG_DIR)
     print("Paper tables and figures now come from %s%s." % (
@@ -322,6 +335,12 @@ def build_pdf():
         print("pdflatex is not installed, so paper/main.pdf was not rebuilt.\n"
               "Install it with:  sudo apt install texlive-latex-extra texlive-publishers\n"
               "or upload the paper/ folder to Overleaf and compile it there.")
+        return
+    kpse = shutil.which("kpsewhich")
+    if kpse and not subprocess.run([kpse, "IEEEtran.cls"], capture_output=True, text=True).stdout.strip():
+        print("The IEEEtran LaTeX class is missing, so paper/main.pdf was not rebuilt.\n"
+              "Install it with:  sudo apt install -y texlive-publishers\n"
+              "then run ./qsbench paper again.")
         return
     for _ in range(2):  # twice, for references
         proc = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "main.tex"],
