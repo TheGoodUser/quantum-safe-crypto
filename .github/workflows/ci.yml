@@ -1,0 +1,19 @@
+name: build and test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up (system packages, liboqs, Python)
+        run: ./setup.sh
+      - name: Tests
+        run: ./qsbench test
+      - name: Short benchmark
+        run: ./qsbench run --quick --no-crosscheck --name ci
+      - name: Paper tables from the CI run
+        run: ./qsbench paper ci --no-pdf

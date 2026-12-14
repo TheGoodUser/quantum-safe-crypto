@@ -1,0 +1,7 @@
+operation,versus,rounds,ratio,ci95_low,ci95_high
+keygen,RSA-2048,1,20365.256,,
+keygen,X25519,1,4.738,,
+encaps,RSA-2048,1,1.625,,
+encaps,X25519,1,5.397,,
+decaps,RSA-2048,1,42.332,,
+decaps,X25519,1,2.928,,

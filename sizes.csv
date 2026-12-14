@@ -1,4 +1,0 @@
-algorithm,public_key_bytes,secret_key_bytes,ciphertext_bytes,shared_secret_bytes
-ML-KEM-512,800,1632,768,32
-RSA-2048,294,1193,256,32
-X25519,32,32,32,32

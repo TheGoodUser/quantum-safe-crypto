@@ -1,0 +1,5 @@
+algorithm,openssl_speed_operation,openssl_us_per_op,our_operation,our_mean_us,ours_over_openssl
+RSA-2048,public-key op (encrypt),20.589,encaps,31.678,1.539
+RSA-2048,private-key op (decrypt),696.864,decaps,738.146,1.059
+X25519,ECDH derive,37.214,decaps,49.689,1.335
+# OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026), openssl speed -seconds 3

@@ -1,0 +1,33 @@
+{
+  "recorded_at": "2026-12-14T03:33:07+00:00",
+  "cpu_model": "Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+  "cpu_short": "i5-10300H",
+  "logical_cpus": 8,
+  "memory_gib": 7.7,
+  "gpu": "",
+  "os": "Ubuntu 26.04.1 LTS",
+  "kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "wsl": true,
+  "cpu_governor": "",
+  "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "python": "3.14.4",
+  "kembench": {
+    "liboqs_version": "0.16.0",
+    "openssl_version": "OpenSSL 3.5.5 27 Jan 2026",
+    "compiler": "15.2.0",
+    "cxxflags": "-O2 -std=c++17",
+    "liboqs_dist_build": "yes",
+    "mlkem512_x86_64_backend": "compiled",
+    "cpu_avx2": "yes",
+    "cpu_bmi2": "yes",
+    "cpu_aes": "yes"
+  },
+  "git_commit": "",
+  "pinned_core": null,
+  "note": "RTX 3050 laptop, charger, best performance, nothing else open",
+  "rounds_requested": 30,
+  "iteration_scale": 1.0,
+  "shuffle_seed": 1960325743,
+  "rounds_completed": 30,
+  "duration_s": 118.3
+}

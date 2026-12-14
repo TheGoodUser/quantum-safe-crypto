@@ -1,0 +1,9 @@
+#!/bin/sh
+# Entry point for the command-line tool. Run ./qsbench --help for the commands.
+cd "$(dirname "$0")" || exit 1
+PYTHONPATH="$PWD/python${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH
+if [ -x .venv/bin/python ]; then
+    exec .venv/bin/python -m qsbench "$@"
+fi
+exec python3 -m qsbench "$@"

@@ -1,4 +1,14 @@
-bench
-venv/
+build/
+third_party/
+.venv/
 __pycache__/
 *.pyc
+# LaTeX by-products (main.pdf is kept)
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
